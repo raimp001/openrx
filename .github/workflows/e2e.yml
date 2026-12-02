@@ -32,7 +32,8 @@ jobs:
         run: npm test
 
   playwright:
-    runs-on: ubuntu-latest
+    # Playwright 1.58 installs native Chromium dependencies on Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
 
     steps:
@@ -63,7 +64,7 @@ jobs:
           if-no-files-found: ignore
 
   commitment-sandbox:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -97,7 +98,7 @@ jobs:
           if-no-files-found: ignore
 
   llm-failure-modes:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:

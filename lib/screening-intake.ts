@@ -297,24 +297,44 @@ function extractFamilyHistory(lowered: string): string[] {
   return unique(findings.filter((finding) => !superseded.has(finding)))
 }
 
+const FAMILY_AGE_SUBJECT = new RegExp(
+  "\\b(?:" + [...FAMILY_CUES, "son", "daughter", "child", "wife", "husband", "partner", "grandma", "grandpa"].join("|") + ")\\b"
+)
+
+function extractPatientAge(text: string): number | undefined {
+  // A current self-description takes precedence over other ages in the history.
+  // Require an age-like ending so "I'm 12 weeks pregnant" supplies no age.
+  const stated = text.match(/\b(?:i am|i['’]m|my (?:current )?age is)\s+(?:now\s+)?(?:an?\s+)?(\d{1,3})(?=[-\s]*years?[-\s]*old\b|\s*(?:yo|y\/o|male|female|man|woman|m|f)\b|\s+(?:and|with|today|now)\b|\s*(?:[,;!?\n]|\.(?!\d)|$))/)
+  if (stated) return Number(stated[1])
+
+  const formats = [
+    /\bage\s*(?:is|=|:)?\s*(\d{1,3})\b/g,
+    /\b(\d{1,3})[-\s]*(?:years?[-\s]*old|yo|y\/o)\b/g,
+    /\b(\d{1,3})\s*,?\s*(?:male|female|man|woman|m|f)\b/g,
+    /^\s*(\d{1,3})(?=\s+(?:hx|history|father|mother|parent|family|smok\w*|brca\w*|lynch|mutation|cancer|lymphoma|with)\b|\s*$)/g,
+  ]
+  for (const clause of text.split(/[!?;\n]|\.(?!\d)/)) {
+    for (const format of formats) {
+      for (const match of Array.from(clause.matchAll(format))) {
+        const before = clause.slice(0, match.index)
+        const after = clause.slice(match.index + match[0].length).trimStart()
+        if (/(?:\d\.|[-−])$/.test(before) || /^\.\d/.test(after)) continue
+        if (FAMILY_AGE_SUBJECT.test(before) || /\b(?:at|by|since|before|after|was|were)\s+(?:the\s+)?$/.test(before)) continue
+        if (/(?:old|yo|y\/o)$/.test(match[0]) && after.search(FAMILY_AGE_SUBJECT) === 0) continue
+        return Number(match[1])
+      }
+    }
+  }
+}
+
 export function parseScreeningIntakeNarrative(input: string): ScreeningIntakeResult {
   const narrative = input.trim()
   const lowered = narrative.toLowerCase()
-
-  const ageMatch =
-    lowered.match(/\b(\d{1,3})[-\s]*(?:years?[-\s]*old|year[-\s]*old)\b/) ||
-    lowered.match(/(?<!\bat\s)\bage\s*(?:is|=|:)?\s*(\d{1,3})\b/) ||
-    lowered.match(/\b(\d{1,3})\s*(?:years?\s*old|yo|y\/o)\b/) ||
-    lowered.match(/\bi am\s+(\d{1,3})\b/) ||
-    lowered.match(/\b(\d{2})\s*(?:m|male|man|f|female|woman)\b/) ||
-    lowered.match(
-      /(?:^|\n)\s*(\d{1,3})(?=\s+(?:hx\b|history\b|male\b|female\b|man\b|woman\b|m\b|f\b|father\b|mother\b|parent\b|family\b|smok\w*\b|brca\w*\b|lynch\b|mutation\b|cancer\b|lymphoma\b|with\b)|\s*$)/
-    )
-  const age = ageMatch ? Number.parseInt(ageMatch[1], 10) : undefined
+  const age = extractPatientAge(lowered)
 
   let gender: string | undefined
-  if (/\b\d{2}\s*f\b|\bfemale\b|\bwoman\b|\blady\b/.test(lowered)) gender = "female"
-  else if (/\b\d{2}\s*m\b|\bmale\b|\bman\b|\bgentleman\b/.test(lowered)) gender = "male"
+  if (/\b\d{1,3}\s*,?\s*f\b|\bfemale\b|\bwoman\b|\blady\b/.test(lowered)) gender = "female"
+  else if (/\b\d{1,3}\s*,?\s*m\b|\bmale\b|\bman\b|\bgentleman\b/.test(lowered)) gender = "male"
 
   const bmiMatch = lowered.match(/\bbmi\s*(?:is|=|:)?\s*(\d{1,2}(?:\.\d+)?)\b/)
   const bmi = bmiMatch ? Number.parseFloat(bmiMatch[1]) : undefined

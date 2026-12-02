@@ -95,4 +95,12 @@ test.describe("server-rendered landing page", () => {
     await page.getByRole("link", { name: "Check my screening — free" }).click()
     await expect(page).toHaveURL(/\/screening/, { timeout: 30_000 })
   })
+
+  test("the colorectal screening example carries the supplied age into chat", async ({ page }) => {
+    await page.goto("/")
+    await page.getByRole("link", { name: /45, male, never screened for colorectal cancer/i }).click()
+    const answer = page.getByTestId("chat-message-agent").last()
+    await expect(answer).toContainText("Colorectal cancer screening", { timeout: 30_000 })
+    await expect(answer.getByRole("link", { name: /USPSTF.*Colorectal cancer screening/i }).first()).toBeVisible()
+  })
 })

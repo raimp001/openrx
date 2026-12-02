@@ -62,6 +62,15 @@ describe("deterministic clinical screening response", () => {
     expect(deterministicClinicalResponse("What cancer screening does a 50-year-old woman need?")).toContain("USPSTF")
   })
 
+  it("answers the colorectal screening example linked from the homepage", () => {
+    const answer = deterministicClinicalResponse("45, male, never screened for colorectal cancer — what's due?")
+    expect(answer).toContain("Rule: uspstf-average-risk-colorectal")
+  })
+
+  it("accepts a comma-separated profile without a follow-up question", () => {
+    expect(deterministicClinicalResponse("45, F")).toContain("Rule: uspstf-average-risk-breast")
+  })
+
   it("every age/sex answer asks for the risk factors that could change the plan", () => {
     const response = deterministicClinicalResponse("age 45 male")
     expect(response).toContain("Questions that could change this plan")

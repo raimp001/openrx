@@ -12,7 +12,7 @@ function shouldAnswerWithRules(message: string): boolean {
   if (/\b(prior[- ]?auth(?:orization)?|denial|appeal|payer|coverage determination)\b/.test(lower)) {
     return false
   }
-  const profileOnly = /^(?:i\s*am\s*)?(?:age\s*)?\d{1,3}\s*(?:yo|y\/o|years?\s*old|year[-\s]old)?\s*(?:male|female|man|woman|m|f)\.?$/.test(lower)
+  const profileOnly = /^(?:i\s*am\s*)?(?:age\s*)?\d{1,3}\s*(?:yo|y\/o|years?\s*old|year[-\s]old)?\s*,?\s*(?:male|female|man|woman|m|f)\.?$/.test(lower)
   const preventionIntent = /\b(screen|screening|preventive|prevention|risk|cancer|uspstf|checkup|due|genetic|colonoscopy|mammogram|pap|hpv)\b/.test(lower)
   const profileSignal = /\b(age|aged|\d{1,3}\s*(?:yo|y\/o|years?\s*old|year[-\s]old|male|female|man|woman|m|f)|brca1|brca2|lynch|pack[-\s]?years?)\b/.test(lower)
   return profileOnly || preventionIntent || profileSignal

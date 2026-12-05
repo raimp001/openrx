@@ -4,6 +4,7 @@ import Link from "next/link"
 import { recommendScreenings, screeningIntakeFromLegacy } from "@/lib/screening/recommend"
 import { BrandMark } from "@/components/brand-logo"
 import { getGuidelineSource } from "@/lib/screening/sources"
+import benchmark from "@/lib/benchmark/published.json"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "OpenRx | Health answers, built for verification",
     description:
-      "One question returns the answer, the guideline behind it, and the next care step — source-linked and auditable.",
+      "Explore guideline-linked screening information or a sample insurance appeal, and see what still needs clinician review.",
     url: "https://openrx.health",
     siteName: "OpenRx",
     type: "website",
@@ -47,11 +48,17 @@ const paper = "#f7f4ee"
 const ember = "#ba421c"
 
 const exampleQuestions = [
-  "What cancer screening does a 50-year-old woman need?",
-  "45, male, never screened for colorectal cancer — what's due?",
-  "Does Medicare cover an annual wellness visit?",
-  "My father had colon cancer at 48. When should I start screening?",
+  { label: "Colorectal screening at age 45", prompt: "45, male, never screened for colorectal cancer. What screening may be due?" },
+  { label: "Medicare wellness visit", prompt: "Does Medicare cover an annual wellness visit?" },
+  { label: "Family history of colon cancer", prompt: "My father had colon cancer at 48. What screening should I discuss with my clinician?" },
 ]
+
+const benchmarkGrades = [
+  { key: "green", label: "All checks green", color: "#26704a" },
+  { key: "yellow", label: "Needs review", color: "#9a5c0a" },
+  { key: "red", label: "Release-blocking flags", color: "#a13024" },
+] as const
+
 
 const demoPrompt =
   "“45, male, no symptoms, no family cancer history, never screened for colorectal cancer. What's due?”"
@@ -107,6 +114,12 @@ export default function HomePage() {
   const example = buildDemoExample()
   const recommendation = example.recommendation
   const sourceYear = example.source?.versionOrDate?.slice(0, 4)
+  const benchmarkCounts = { green: 0, yellow: 0, red: 0 }
+  for (const result of benchmark.results) {
+    if (result.overall === "green" || result.overall === "yellow" || result.overall === "red") {
+      benchmarkCounts[result.overall] += 1
+    }
+  }
 
   return (
     <div
@@ -130,7 +143,7 @@ export default function HomePage() {
         <span style={{ color: "#e0704a" }} aria-hidden>
           ●
         </span>
-        <span>Introducing the OpenRx Benchmark: published 50-scenario regression results</span>
+        <span>OpenRx benchmark: {benchmark.scenarioCount} published test scenarios</span>
         <span className="underline">Learn more</span>
       </Link>
 
@@ -186,61 +199,42 @@ export default function HomePage() {
               built for <span style={{ color: ember }}>verification</span>
             </h1>
             <p className="max-w-[46ch] text-[17px] leading-relaxed sm:text-[19px]" style={{ color: "rgba(33,28,22,.7)" }}>
-              One question returns the answer, the guideline behind it, and the next care step
+              See what a guideline says, what might change the answer, and what to discuss with your care team.
             </p>
 
-            {/* Ask input — the product is the hero */}
-            <form action="/chat" method="get" className="w-full max-w-[680px]">
-              <input type="hidden" name="autorun" value="1" />
-              <div
-                className="flex items-center gap-2 rounded-[12px] border bg-white p-2"
-                style={{ borderColor: "rgba(33,28,22,.2)" }}
-              >
-                <label htmlFor="hero-ask" className="sr-only">
-                  Ask a clinical or coverage question
-                </label>
-                <input
-                  id="hero-ask"
-                  name="prompt"
-                  type="text"
-                  required
-                  minLength={3}
-                  placeholder="Ask a clinical or coverage question…"
-                  className="min-h-[44px] min-w-0 flex-1 bg-transparent px-3 text-[16px] outline-none"
-                  style={{ color: ink }}
-                />
-                <button
-                  type="submit"
-                  className="min-h-[44px] shrink-0 rounded-[9px] px-5 text-[15px] font-medium text-white"
-                  style={{ background: ember }}
-                >
-                  Ask
-                </button>
-              </div>
-            </form>
-            <div className="flex max-w-[720px] flex-wrap items-center justify-center gap-2">
-              {exampleQuestions.map((question) => (
-                <Link
-                  key={question}
-                  href={{ pathname: "/chat", query: { prompt: question, autorun: "1" } }}
-                  className="rounded-full border bg-white px-3.5 py-2 text-left text-[13px] leading-snug"
-                  style={{ borderColor: "rgba(33,28,22,.16)", color: "rgba(33,28,22,.72)" }}
-                >
-                  {question}
+            <div className="grid w-full max-w-[850px] gap-3 text-left sm:grid-cols-2" aria-label="Choose how to use OpenRx">
+              <article className="flex flex-col items-start gap-3 rounded-xl border border-[#ded8cc] bg-white p-5 sm:p-6">
+                <MonoLabel>For patients</MonoLabel>
+                <h2 className="text-xl font-semibold">What screenings might I need?</h2>
+                <p className="text-[15px] leading-relaxed text-[#5b5046]">Check what may be due and bring the source and next steps to your clinician.</p>
+                <Link href="/screening" className="mt-auto inline-flex min-h-11 items-center rounded-lg px-4 text-[14px] font-semibold text-white" style={{ background: ember }}>
+                  Check my screening — free
                 </Link>
-              ))}
+              </article>
+              <article className="flex flex-col items-start gap-3 rounded-xl border border-[#ded8cc] bg-white p-5 sm:p-6">
+                <MonoLabel>For care teams</MonoLabel>
+                <h2 className="text-xl font-semibold">How do I prepare an appeal?</h2>
+                <p className="text-[15px] leading-relaxed text-[#5b5046]">Use a sample insurance denial to see how OpenRx assembles an appeal draft for human review.</p>
+                <Link href="/demo" className="mt-auto inline-flex min-h-11 items-center rounded-lg border border-[#b5aa9b] px-4 text-[14px] font-semibold">
+                  Try the sample appeal
+                </Link>
+              </article>
             </div>
-            <p className="max-w-[52ch] text-[13.5px] leading-relaxed" style={{ color: "rgba(33,28,22,.68)" }}>
-              Answers drawn from USPSTF, CDC, NCCN, ACS, and CMS guidance — every recommendation names its source,
-              grade, and publication date.
-            </p>
-            <Link
-              href="/screening"
-              className="rounded-lg px-6 py-3 text-[15px] font-medium text-white"
-              style={{ background: ember, boxShadow: "0 1px 0 rgba(33,28,22,.15)" }}
-            >
-              Check my screening — free
-            </Link>
+            <div className="flex w-full max-w-[850px] flex-col items-center gap-2">
+              <p className="text-sm font-semibold">Just looking? Run a sample question.</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {exampleQuestions.map(({ label, prompt }) => (
+                  <Link key={label} href={{ pathname: "/chat", query: { prompt, autorun: "1" } }} prefetch={false}
+                    className="inline-flex min-h-11 items-center rounded-full border border-[#ded8cc] bg-white px-4 text-sm text-[#51473f]">
+                    {label}
+                  </Link>
+                ))}
+              </div>
+              <p className="max-w-[58ch] text-sm leading-relaxed text-[#5b5046]">
+                These examples use fictional details. For your own question, <Link href="/chat" className="font-medium underline underline-offset-2">open chat</Link> without names or identifying details.{" "}
+                <Link href="/privacy-explained" className="font-medium underline underline-offset-2">How OpenRx handles data</Link>
+              </p>
+            </div>
 
             {/* Demo panel */}
             <div
@@ -277,7 +271,7 @@ export default function HomePage() {
                   className="flex flex-col gap-4 border-b p-5 sm:p-6 lg:border-b-0 lg:border-r"
                   style={{ borderColor: "rgba(33,28,22,.1)" }}
                 >
-                  <MonoLabel>Request · no PHI stored</MonoLabel>
+                  <MonoLabel>Sample only · fictional details</MonoLabel>
                   <p className="text-[16px] leading-[1.55]">{demoPrompt}</p>
                   <dl className="flex flex-col gap-1.5 font-landing-mono text-[12.5px]" style={{ color: "rgba(33,28,22,.65)" }}>
                     {example.facts.map(([label, value], index) => (
@@ -403,10 +397,10 @@ export default function HomePage() {
                   Evidence
                 </span>
                 <h3 className="text-[24px] font-medium leading-[1.2] tracking-[-0.02em] sm:text-[27px]" style={{ color: ink }}>
-                  Source on every recommendation
+                  Sources you can check
                 </h3>
                 <p className="text-[15px] leading-[1.55]" style={{ color: "rgba(33,28,22,.65)" }}>
-                  Organization, grade, date, and a direct link — on every answer, every time.
+                  See the guideline behind an applicable rule, with its date and evidence grade when available.
                 </p>
                 <div
                   className="mt-2 overflow-x-auto rounded-[10px] p-4 font-landing-mono text-[12.5px] leading-[1.7]"
@@ -447,10 +441,10 @@ export default function HomePage() {
                     <span style={{ color: "#1f7a4d" }}>✓</span> rule_fired: {recommendation?.id || "uspstf-average-risk-colorectal"}
                   </span>
                   <span>
-                    <span style={{ color: ember }}>△</span> missing: smoking pack-years
+                    <span style={{ color: ember }}>△</span> context: confirm prior screening history
                   </span>
                   <span>
-                    <span style={{ color: ember }}>△</span> uncertainty: none flagged
+                    <span style={{ color: ember }}>△</span> boundary: example only, not a diagnosis
                   </span>
                 </div>
               </div>
@@ -467,8 +461,7 @@ export default function HomePage() {
                   From answer to action in one workflow
                 </h3>
                 <p className="text-[15px] leading-[1.55]" style={{ color: "rgba(247,244,238,.65)" }}>
-                  Care search, referral, prior authorization, or appeal preparation — always with human review before
-                  anything is submitted.
+                  Find care or prepare a referral or appeal draft for review. Preparing a draft does not submit it.
                 </p>
               </div>
               <div className="flex flex-col gap-2 font-landing-mono text-[13px]">
@@ -483,8 +476,8 @@ export default function HomePage() {
                   className="flex justify-between gap-3 rounded-lg border px-3.5 py-[11px]"
                   style={{ borderColor: "rgba(247,244,238,.2)" }}
                 >
-                  <span>2 · Request specialist review</span>
-                  <span style={{ color: "#e0704a" }}>ready</span>
+                  <span>2 · Prepare specialist review request</span>
+                  <span style={{ color: "#e0704a" }}>draft</span>
                 </span>
                 <span
                   className="flex justify-between gap-3 rounded-lg border px-3.5 py-[11px]"
@@ -514,41 +507,26 @@ export default function HomePage() {
                 className="text-[30px] font-medium leading-[1.12] tracking-[-0.025em] sm:text-[38px]"
                 style={{ color: ink }}
               >
-                Validated on a published 50-scenario benchmark
+                See what our benchmark checks
               </h2>
               <p className="text-[15.5px] leading-relaxed" style={{ color: "rgba(33,28,22,.65)" }}>
-                Every engine release is regression-tested against published screening scenarios. Rules decide; models
-                only explain — so results are reproducible.
+                The published run tested {benchmark.scenarioCount} screening and prior-authorization scenarios. Automated checks look for expected sources and key language. They do not establish clinical accuracy or outcomes.
               </p>
               <Link href="/benchmark" className="text-[14.5px] font-medium" style={{ color: ember }}>
                 View benchmark results →
               </Link>
             </div>
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <div className="flex justify-between font-landing-mono text-[12.5px]">
-                  <span>OpenRx rules engine</span>
-                  <span>50/50</span>
-                </div>
-                <div className="h-[34px] w-full rounded-md" style={{ background: ember }} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <div className="flex justify-between font-landing-mono text-[12.5px]" style={{ color: "rgba(33,28,22,.68)" }}>
-                  <span>Frontier LLM, unassisted</span>
-                  <span>39/50</span>
-                </div>
-                <div className="h-[34px] w-[78%] rounded-md" style={{ background: "rgba(33,28,22,.25)" }} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <div className="flex justify-between font-landing-mono text-[12.5px]" style={{ color: "rgba(33,28,22,.68)" }}>
-                  <span>Web search, general</span>
-                  <span>24/50</span>
-                </div>
-                <div className="h-[34px] w-[48%] rounded-md" style={{ background: "rgba(33,28,22,.12)" }} />
-              </div>
-              <span className="font-landing-mono text-[11px]" style={{ color: "rgba(33,28,22,.65)" }}>
-                scenario pass rate · openrx.health/benchmark · illustrative figures — see published results
-              </span>
+            <div className="rounded-[14px] border border-[#ded8cc] bg-white p-5 sm:p-6">
+              <p className="text-sm font-semibold">Published run · {benchmark.generatedAt.slice(0, 10)}</p>
+              <dl className="mt-4 grid gap-2.5 sm:grid-cols-3">
+                {benchmarkGrades.map(({ key, label, color }) => (
+                  <div key={key} className="flex items-center justify-between gap-2 rounded-lg bg-[#f7f4ee] px-3 py-2.5 sm:flex-col sm:items-start">
+                    <dt className="text-sm text-[#554a40]">{label}</dt>
+                    <dd className="text-2xl font-semibold tabular-nums" style={{ color }}>{benchmarkCounts[key]}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-4 text-sm leading-relaxed text-[#5b5046]">A scenario can pass without all checks being green. See the scoring method and individual results.</p>
             </div>
           </div>
         </section>
@@ -564,21 +542,21 @@ export default function HomePage() {
           </h2>
           <div className="mx-auto grid w-full max-w-[1280px] gap-8 md:grid-cols-3 md:gap-10">
             <div className="flex flex-col gap-2">
-              <MonoLabel>No PHI retention</MonoLabel>
+              <MonoLabel>Start without personal details</MonoLabel>
               <p className="text-[14.5px] leading-[1.55]" style={{ color: "rgba(33,28,22,.7)" }}>
-                Public workflows run on synthetic or self-described inputs. Nothing is stored to your identity.
+                Try a sample case without providing personal details. Read the privacy explanation before sharing real health information.
               </p>
             </div>
             <div className="flex flex-col gap-2">
               <MonoLabel>Human review before action</MonoLabel>
               <p className="text-[14.5px] leading-[1.55]" style={{ color: "rgba(33,28,22,.7)" }}>
-                No silent clinical submission — a clinician approves every prepared referral, prior auth, or appeal.
+                OpenRx can prepare a draft. A clinician or care team reviews it before any external submission.
               </p>
             </div>
             <div className="flex flex-col gap-2">
               <MonoLabel>Version-stamped rules</MonoLabel>
               <p className="text-[14.5px] leading-[1.55]" style={{ color: "rgba(33,28,22,.7)" }}>
-                Every answer names the engine version and rule that produced it, so it can be reproduced later.
+                When a guideline rule applies, its identifier and version show what the answer relied on.
               </p>
             </div>
           </div>

@@ -5,7 +5,7 @@ import { BrandMark, BrandWordmark } from "@/components/brand-logo"
 import benchmark from "@/lib/benchmark/published.json"
 
 export const metadata: Metadata = {
-  title: "Published accuracy benchmark | OpenRx",
+  title: "Published regression benchmark | OpenRx",
   description:
     "Every OpenRx release is scored against a public 50-scenario clinical-answer benchmark: citation specificity, version pinning, correctness, sycophancy resistance, and refusal versus fabrication.",
 }
@@ -70,8 +70,8 @@ function ColorDot({ color }: { color: BenchmarkColor }) {
         ? "bg-amber-300/90"
         : "bg-red-400/90"
   return (
-    <span className="inline-flex items-center justify-center" aria-hidden>
-      <span className={`h-2.5 w-2.5 rounded-full ${tone}`} />
+    <span className="inline-flex items-center justify-center">
+      <span className={`h-2.5 w-2.5 rounded-full ${tone}`} aria-hidden />
       <span className="sr-only">{color}</span>
     </span>
   )
@@ -107,7 +107,7 @@ export default function BenchmarkPage() {
         <section className="mt-8 max-w-3xl">
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-cyan-700">Published benchmark</p>
           <h1 className="mt-5 text-[clamp(2.4rem,5vw,4.25rem)] font-medium leading-[1.08] tracking-[-0.03em] text-zinc-900">
-            Accuracy you can audit, not just claim.
+            Regression results you can inspect.
           </h1>
           <p className="mt-5 text-base leading-7 text-zinc-600">
             Every OpenRx release is scored against a public {benchmark.scenarioCount}-scenario benchmark of clinical
@@ -131,7 +131,7 @@ export default function BenchmarkPage() {
               <span className="flex items-center gap-1.5"><ColorDot color="red" /> {overall.red}</span>
             </div>
             <div className="mt-2 text-sm leading-6 text-zinc-600">
-              green / yellow / red overall. Yellow means safe but incomplete language; any red blocks the release.
+              Green meets the expected checks; yellow flags incomplete wording; red blocks release. These are automated scores.
             </div>
           </div>
           <div className="rounded-[14px] border border-zinc-200 bg-zinc-50 p-5">
@@ -268,8 +268,7 @@ export default function BenchmarkPage() {
             <div className="space-y-4 text-sm leading-6 text-zinc-600">
               <p className="flex gap-3">
                 <ShieldAlert size={15} className="mt-1 shrink-0 text-amber-700" />
-                This is automated string-level grading, not clinician adjudication. It proves answers carry the right
-                sources, versions, and boundaries; it does not prove clinical outcomes.
+                This is automated string-level grading, not clinician adjudication. It checks for expected sources, versions, and boundary language; it does not validate clinical accuracy or outcomes.
               </p>
               <p className="flex gap-3">
                 <ShieldAlert size={15} className="mt-1 shrink-0 text-amber-700" />

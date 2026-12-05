@@ -15,7 +15,11 @@ test.describe("server-rendered landing page", () => {
     expect(html).toContain("OpenRx")
     expect(html).toContain("Health answers,")
     expect(html).toContain("verification")
-    expect(html).toContain("the next care step")
+    expect(html).toContain("what to discuss with your care team")
+    expect(html).not.toContain('id="hero-ask"')
+    expect(html).not.toContain("Frontier LLM, unassisted")
+    expect(html).toContain("All checks green")
+    expect(html).toContain("Needs review")
 
     // Decision-support disclaimer
     expect(html).toContain("Educational, not medical advice or a diagnosis.")
@@ -64,7 +68,7 @@ test.describe("server-rendered landing page", () => {
     await expect(page.getByRole("link", { name: "Check my screening — free" })).toBeVisible()
     await expect(page.getByRole("link", { name: "Try OpenRx" })).toBeVisible()
     await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Trust" })).toBeVisible()
-    await page.getByRole("link", { name: "For clinicians" }).click()
+    await page.getByRole("link", { name: "Try the sample appeal" }).click()
     await expect(page).toHaveURL(/\/demo/, { timeout: 30_000 })
   })
 

@@ -11,7 +11,7 @@ test.describe("published accuracy benchmark", () => {
     expect(res.status()).toBe(200)
     const html = await res.text()
 
-    expect(html).toContain("Accuracy you can audit, not just claim.")
+    expect(html).toContain("Regression results you can inspect.")
     expect(html).toContain(`${Math.round(benchmark.passRate * 1000) / 10}%`)
     expect(html).toContain(benchmark.engineVersion)
     expect(html).toContain(`${benchmark.scenarioCount}-scenario`)

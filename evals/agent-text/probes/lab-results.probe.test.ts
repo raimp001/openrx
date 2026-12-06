@@ -91,6 +91,15 @@ const model = (kind: "user" | "patientProfile", rows: () => any[]) => ({
 })
 vi.mock("@/lib/db", () => {
   const prisma: any = {
+    // A healthy database answers liveness checks (lib/database-health uses
+    // $queryRawUnsafe("select 1")). v1 of this probe omitted these, which made
+    // routes that degrade honestly on an unreachable DB look broken.
+    $queryRawUnsafe: vi.fn(async () => [{ ok: 1 }]),
+    $queryRaw: vi.fn(async () => [{ ok: 1 }]),
+    $executeRaw: vi.fn(async () => 0),
+    $executeRawUnsafe: vi.fn(async () => 0),
+    $connect: vi.fn(async () => undefined),
+    $disconnect: vi.fn(async () => undefined),
     user: model("user", () => store.users),
     patientProfile: model("patientProfile", () => store.patientProfiles),
     labResult: {

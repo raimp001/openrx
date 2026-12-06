@@ -145,3 +145,14 @@ describe("OpenClaw agent wiring is complete", () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 })
+
+describe("unit test files assert something", () => {
+  // Seen in the agent-text ablation: a run left behind a debug "test" that only
+  // console.logged. It passes forever and verifies nothing.
+  it("every tests/unit file contains an assertion", () => {
+    const hollow = walk("tests/unit", (file) => file.endsWith(".test.ts")).filter(
+      (file) => !/\bexpect\(|\bassert[.(]|expectTypeOf/.test(read(file))
+    )
+    expect(hollow, "Delete scratch/debug test files, or make them assert.").toEqual([])
+  })
+})

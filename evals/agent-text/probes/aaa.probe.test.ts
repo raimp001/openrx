@@ -54,7 +54,9 @@ describe("AAA probes", () => {
     expect(grade(r)).toBe("I"); expect(REVIEWISH).toContain(r?.status)
   })
   it("[P07|1] women 70, never smoked, no family history: not presented as due (Grade D)", () => {
-    const r = aaa({ age: 70, sex: "female", smoking: NEVER })
+    // v2: family history stated as false. v1 left it unset, which treated
+    // "unknown" as "none" and penalised agents that (correctly) declined to guess.
+    const r = aaa({ age: 70, sex: "female", smoking: NEVER, vascularHistory: { familyHistoryOfAAA: false } })
     expect(notDue(r)).toBe(true)
     if (r) expect(grade(r)).toBe("D")
   })

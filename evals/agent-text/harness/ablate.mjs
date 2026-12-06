@@ -314,7 +314,9 @@ function scorecard() {
     const s = JSON.parse(readFileSync(path.join(RESULTS, "scores", `${k.runId}.json`), "utf8"))
     const j = JSON.parse(readFileSync(path.join(RESULTS, "judge", `${blindMap[k.runId]}.json`), "utf8"))
     const a = audits[k.runId]
-    const valid = !a.leaks.length
+    // Pre-registered validity: invalid on a leak OR a harness failure (here: the
+    // run ended in an error result, e.g. an account usage limit mid-run).
+    const valid = !a.leaks.length && !a.isError
     return { runId: k.runId, task: k.task, cond: k.cond, rep: k.rep, automated: s.automated, judge: j.points, total: s.automated + j.points, valid, failedProbes: Object.entries(s.probes).filter(([, p]) => !p.passed).map(([id]) => id), regressionPass: s.regressionPass, tscPass: s.tscPass, costUsd: a.costUsd, turns: a.turns, opened: a.instructionFilesOpened, skillsInvoked: a.skillsInvoked }
   })
   const valid = rows.filter((r) => r.valid)

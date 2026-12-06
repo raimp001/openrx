@@ -666,7 +666,13 @@ function addAverageRiskCancerScreening(recommendations: ScreeningRecommendation[
       item.result === "abnormal" &&
       includesAny(normalized(item.screeningType), ["colonoscopy", "fit", "stool", "cologuard", "ct colonography", "virtual colonoscopy"])
   )
-  const hasHighRiskCrc = intake.personalHistory.colonPolyps || intake.personalHistory.advancedAdenoma || intake.personalHistory.inflammatoryBowelDisease || hasCancerHistory(intake, "colorectal") || familyCancer(intake, ["colon", "colorectal", "rectal"]).length > 0 || hasAbnormalColorectalScreening
+  // Lynch (MLH1/MSH2/MSH6/PMS2/EPCAM), FAP (APC) and MAP (MUTYH) carriers need
+  // syndrome-specific surveillance, never the average-risk schedule — the same
+  // way hasHighRiskBreast below excludes BRCA/PALB2 carriers from breast logic.
+  const hasColorectalSyndromeVariant = (intake.genetics.knownPathogenicVariants || []).some((variant) =>
+    ["MLH1", "MSH2", "MSH6", "PMS2", "EPCAM", "APC", "MUTYH"].includes(normalizeGene(variant.gene) || "")
+  )
+  const hasHighRiskCrc = intake.personalHistory.colonPolyps || intake.personalHistory.advancedAdenoma || intake.personalHistory.inflammatoryBowelDisease || hasCancerHistory(intake, "colorectal") || familyCancer(intake, ["colon", "colorectal", "rectal"]).length > 0 || hasAbnormalColorectalScreening || hasColorectalSyndromeVariant
   const hasHighRiskBreast = intake.personalHistory.priorChestRadiation || hasCancerHistory(intake, "breast") || (intake.genetics.knownPathogenicVariants || []).some((variant) => ["BRCA", "BRCA1", "BRCA2", "PALB2", "TP53", "PTEN", "CDH1"].includes(normalizeGene(variant.gene) || ""))
   const hasAbnormalMammogram = intake.priorScreening.some(
     (item) =>

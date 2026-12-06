@@ -1,6 +1,19 @@
-import { requireAuth } from "@/lib/api-auth"
+import { canUseWalletScopedData, requestWalletProofMatches, requireAuth } from "@/lib/api-auth"
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
+
+// Vitals are PHI scoped to one patient's wallet. Being signed in is not enough:
+// the caller must be entitled to *this* wallet (its own session, a service
+// credential, or a signed wallet proof). Same gate as profile/wallet-session.
+async function requireWalletScopedAccess(request: NextRequest, walletAddress: string): Promise<NextResponse | null> {
+  const walletProofMatches = await requestWalletProofMatches(request, walletAddress)
+  const auth = await requireAuth(request, { allowPublic: walletProofMatches })
+  if ("response" in auth) return auth.response
+  if (!canUseWalletScopedData(auth.session, walletAddress) && !walletProofMatches) {
+    return NextResponse.json({ error: "Wallet access denied." }, { status: 403 })
+  }
+  return null
+}
 
 function fahrenheitToCelsius(f: number): number {
   return Math.round(((f - 32) * 5) / 9 * 10) / 10
@@ -11,9 +24,6 @@ function lbsToKg(lbs: number): number {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAuth(request)
-  if ("response" in auth) return auth.response
-
   let body: unknown
   try {
     body = await request.json()
@@ -27,6 +37,9 @@ export async function POST(request: NextRequest) {
   if (!walletAddress) {
     return NextResponse.json({ error: "walletAddress is required" }, { status: 400 })
   }
+
+  const denied = await requireWalletScopedAccess(request, walletAddress)
+  if (denied) return denied
 
   const user = await prisma.user.findFirst({
     where: { walletAddress: { equals: walletAddress, mode: "insensitive" } },
@@ -139,9 +152,6 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await requireAuth(request)
-  if ("response" in auth) return auth.response
-
   const { searchParams } = new URL(request.url)
   const walletAddress = (searchParams.get("walletAddress") || "").trim().toLowerCase()
   const limitRaw = parseInt(searchParams.get("limit") || "30")
@@ -150,6 +160,9 @@ export async function GET(request: NextRequest) {
   if (!walletAddress) {
     return NextResponse.json({ error: "walletAddress query parameter is required" }, { status: 400 })
   }
+
+  const denied = await requireWalletScopedAccess(request, walletAddress)
+  if (denied) return denied
 
   try {
     const user = await prisma.user.findFirst({

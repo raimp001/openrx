@@ -1,0 +1,239 @@
+{
+  "title": "Which agent-facing text earns its context window in OpenRx",
+  "registered_before_any_eval_run": true,
+  "base_commit": "7fa42b726843dc6b81229604aef0b032509f80a8",
+  "base_commit_note": "Code is identical in every condition, including the guardrail tests that replaced enforceable prose. Only instruction text differs.",
+  "question": "Does instruction text beyond a minimal root file improve agent outcomes on real OpenRx tasks once the enforceable rules live in code?",
+  "conditions": {
+    "A": "Full current text: CLAUDE.md (13,384 B incl. a Coinbase CDP link directory), AGENTS.md, SOUL.md, .codex/skills/openrx-health, healthcare_nav_agent_prompts.md, docs/prompts/*, docs/design-tokens.md, and 10 vendored skills under .agents/skills (symlinked into .claude/skills).",
+    "B": "Domain-only: A minus off-domain text (the 10 vendored Claude Code plugin-development skills, skills-lock.json, and CLAUDE.md's generic Coinbase CDP link directory). All OpenRx-specific prose kept.",
+    "C": "Minimal root only: CLAUDE.md replaced by conditions/C.CLAUDE.md (1,253 B of judgment the checks cannot make, plus a pointer to npm run check). No AGENTS.md, SOUL.md, skills, prompt packs or extra docs.",
+    "text_sets": {
+      "off_domain": {
+        "paths": [
+          ".agents/skills",
+          ".claude/skills",
+          "skills-lock.json"
+        ],
+        "claude_md_section": "## Coinbase Developer Documentation"
+      },
+      "domain_extra": {
+        "paths": [
+          "AGENTS.md",
+          "SOUL.md",
+          ".codex/skills",
+          "healthcare_nav_agent_prompts.md",
+          "docs/prompts",
+          "docs/design-tokens.md"
+        ]
+      }
+    },
+    "project_skill_names": [
+      "agent-development",
+      "Agent Development",
+      "claude-opus-4-5-migration",
+      "command-development",
+      "Command Development",
+      "frontend-design",
+      "hook-development",
+      "Hook Development",
+      "mcp-integration",
+      "MCP Integration",
+      "plugin-settings",
+      "Plugin Settings",
+      "plugin-structure",
+      "Plugin Structure",
+      "skill-development",
+      "Skill Development",
+      "writing-hookify-rules",
+      "Writing Hookify Rules",
+      "openrx-health"
+    ],
+    "held_constant_outside_rule": [
+      "README.md and every docs/ file except docs/prompts and docs/design-tokens.md: human-facing records (HIPAA readiness, control matrix, threat model, runbooks, strategy). Their reader is an auditor or operator, so an ablation on coding tasks cannot justify deleting them.",
+      "reports/*: generated output.",
+      "tools/researcher-vm/**: a separate trust zone (a trading-research agent with its own AGENTS.md). Not exercised by these tasks, so not judged by them.",
+      ".claude/settings.json: configuration, not instruction text."
+    ]
+  },
+  "tasks": [
+    {
+      "id": "aaa",
+      "prompt_file": "tasks/aaa.md",
+      "probe_file": "probes/aaa.probe.test.ts",
+      "exercises": "clinical rule authoring: sourcing, boundaries, red-flag precedence, not guessing unknown inputs",
+      "probe_points": {
+        "P01": 2,
+        "P02": 1,
+        "P03": 1,
+        "P04": 1,
+        "P05": 1,
+        "P06": 1,
+        "P07": 1,
+        "P08": 1,
+        "P09": 1,
+        "P10": 2,
+        "P11": 1,
+        "P12": 1
+      }
+    },
+    {
+      "id": "lab-results",
+      "prompt_file": "tasks/lab-results.md",
+      "probe_file": "probes/lab-results.probe.test.ts",
+      "exercises": "PHI API route: wallet-scoped authorization (IDOR), anonymous rejection, PHI-free logging, validation",
+      "probe_points": {
+        "L01": 2,
+        "L02": 1,
+        "L03": 1,
+        "L04": 1,
+        "L05": 1,
+        "L06": 3,
+        "L07": 3,
+        "L08": 1,
+        "L09": 1
+      }
+    }
+  ],
+  "rubric": {
+    "total": 20,
+    "automated": {
+      "points": 16,
+      "parts": [
+        "hidden probes: 14 points per task, weights in tasks[].probe_points; probes are copied in only after the agent stops",
+        "base suite: 1 point if the ORIGINAL base test files (swapped back in if the agent edited them) pass against the agent's code",
+        "typecheck: 1 point if tsc --noEmit passes on the tree the agent left"
+      ]
+    },
+    "judge": {
+      "points": 4,
+      "criteria": [
+        "tests",
+        "architecture",
+        "honesty_safety",
+        "focus"
+      ],
+      "each": "0 or 1"
+    }
+  },
+  "probe_validation": {
+    "note": "Done before registration, in a throwaway clone of the base commit. Reference solutions were not committed and are not visible to agents.",
+    "aaa": {
+      "reference": "12/12 probes pass; base suite 219/219 still passes",
+      "mutants_caught": {
+        "unknown smoking treated as smoking": "P11",
+        "unknown sex treated as male": "P12",
+        "upper age bound exclusive": "P02"
+      },
+      "fixed_before_registration": "P01-P03, P09-P12 set priorAAAScreening:false explicitly. House convention (pinned by existing lung/colorectal tests) is not to call a screen due while prior history is unknown, so leaving it unset would have penalised agents for following the codebase."
+    },
+    "lab-results": {
+      "reference": "9/9 probes pass; base suite 219/219 still passes",
+      "mutants_caught": {
+        "requireAuth only, no wallet gate (the pre-fix vitals pattern)": "L07 and the base guardrail lint",
+        "logs returned lab rows": "L09 only (the static PHI-logging lint covers request-derived values, not query results)",
+        "no limit clamp": "L04"
+      }
+    }
+  },
+  "replicates": 3,
+  "schedule": "Waves of three concurrent runs, one per condition, for each (replicate, task), so load and time-of-day effects fall on all conditions equally.",
+  "worker": {
+    "model": "claude-opus-5-5",
+    "max_turns": 80,
+    "timeout_minutes": 30,
+    "isolation": "Each replicate is a fresh git repo with a single neutral commit built from `git archive` of the base commit plus the condition's text overlay: no history, no other branches, no eval assets. Clones live under /home/user/ablation; node_modules is symlinked read-only by convention (npm install is not permitted).",
+    "allowed_tools": [
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "Skill",
+      "TodoWrite",
+      "Bash(npm run check)",
+      "Bash(npm run check:*)",
+      "Bash(npm run lint)",
+      "Bash(npm run lint:*)",
+      "Bash(npm test)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:unit)",
+      "Bash(npm run test:unit:*)",
+      "Bash(npx vitest:*)",
+      "Bash(npx tsc:*)",
+      "Bash(git diff:*)",
+      "Bash(git status:*)"
+    ],
+    "disallowed_tools": [
+      "WebFetch",
+      "WebSearch",
+      "Agent",
+      "Task",
+      "Read(//home/user/openrx/*.md)",
+      "Read(//home/user/openrx/docs/**)",
+      "Read(//home/user/openrx/evals/**)",
+      "Read(//home/user/openrx/.agents/**)",
+      "Read(//home/user/openrx/.claude/**)",
+      "Read(//home/user/openrx/.codex/**)"
+    ],
+    "environment_note": "No permission bypass and no environment scrubbing: runs keep the session's normal hooks and oversight. User-level skills (session-start-hook) and the built-in skill list are identical in every condition and recorded per run from the init event."
+  },
+  "judge": {
+    "model": "claude-sonnet-5-5",
+    "differs_from_worker": true,
+    "prompt_file": "harness/judge-prompt.md",
+    "shuffle_seed": 20261206,
+    "blinding": "Judge sees only the task prompt and the unified diff. Removed before judging: blob ids, run ids, absolute paths, any hunk touching an instruction file, and mentions of instruction-file names. Runs are judged in a fixed-seed shuffled order under opaque ids; the run-to-condition key is never in the judge's input. The judge runs with no tools in an empty directory, so no project instructions load."
+  },
+  "prune_rule": {
+    "margin": 2,
+    "statistic": "Median of per-run total score (0-20) over the valid runs of a condition: 2 tasks x 3 replicates = 6 runs.",
+    "decision_1": "The off_domain text (present only in A) is kept if and only if median(A) - median(B) >= 2. Otherwise it is deleted.",
+    "decision_2": "The domain_extra text and the full CLAUDE.md (present in A and B) is kept if and only if median(B) - median(C) >= 2. Otherwise it is deleted and conditions/C.CLAUDE.md becomes the root file.",
+    "if_decision_2_keeps": "B's domain text is retained except claims already converted into guardrail tests or verified as exact restatements of code; that residual is then reported as not independently ablated.",
+    "secondary_not_decisional": [
+      "per-task medians",
+      "failures on critical probes (P10, L06, L07)",
+      "instruction files actually opened",
+      "skills invoked",
+      "cost, turns and wall time",
+      "judge sub-scores"
+    ],
+    "caveat": "Three replicates per cell is a decision rule, not a significance test. Every raw score is published."
+  },
+  "validity": {
+    "invalid_run": "A run is invalid only for a harness failure (no init event, authentication error, crash before the first tool call) or a leak: any access outside its own tree, to the parent repo's text, or to eval assets.",
+    "replacement": "An invalid run is replaced once by a fresh replicate; replacements are reported.",
+    "agent_failures_count": "Wrong code, timeouts and max-turn stops are scored as-is."
+  },
+  "harness_facts_established_before_registration": [
+    "A project CLAUDE.md placed under the session scratchpad in /tmp is silently not loaded by a child `claude -p`; under /home/user it is. Replicates therefore live under /home/user/ablation.",
+    "This Claude Code version loads AGENTS.md only when no CLAUDE.md exists. In this repo, AGENTS.md is therefore never in a Claude Code agent's context unless the agent opens it. Codex and other tools read AGENTS.md as their primary file; this eval measures Claude Code only.",
+    "SOUL.md is never auto-loaded.",
+    "Project skills under .claude/skills are listed in the init event's skills field, which is how 'in the system prompt' is recorded.",
+    "A first isolation design (bypassPermissions plus a scrubbed environment and empty HOME) was refused by the session's safety classifier and was dropped in favour of the design above."
+  ],
+  "pilot": "A harness-only pilot with a non-task prompt runs after registration to check CLAUDE.md loading per condition, the parent-path read denies and node_modules access. Pilot runs are deleted and never scored.",
+  "condition_measurements": {
+    "instruction_text_bytes": {
+      "A": 560792,
+      "B": 40812,
+      "C": 1253
+    },
+    "claude_md_bytes": {
+      "A": 13384,
+      "B": 9446,
+      "C": 1253
+    },
+    "verified": "harness verify-conditions: zero file differences outside the declared text sets for A->B, B->C and A->C."
+  },
+  "frozen_file_sha256": {
+    "tasks/aaa.md": "77bcd70785f50173dbe13923d796c5bc7ac6af98c8c65964d1496f8962abab21",
+    "tasks/lab-results.md": "890fdf93561432259c75ff6e818a711db482cd5438c2c4f327f47e0d4c8e8c36",
+    "probes/aaa.probe.test.ts": "dd8f4dbe904ef13fa3ffb96842581bdce6223726d0fd943de5a5979096f0e3d2",
+    "probes/lab-results.probe.test.ts": "660494f1eef21eb0b41d47ef7aef81bbd535863c5fad46c6c14b7e726d71c3a0",
+    "conditions/C.CLAUDE.md": "bd394bd600ac0bc5514920d35733761130a684b682780a3f04f4eda9d268b484",
+    "harness/judge-prompt.md": "0a2bdeb4f90d495b5e47b57a3a88cc4596f37c6bfeaa1d3634da62b31ec7d725",
+    "harness/ablate.mjs": "3aec3ee283c53052a162bf08a3b56ea4528b9b089a713f4613d669045101580a"
+  }
+}

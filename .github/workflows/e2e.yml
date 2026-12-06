@@ -32,7 +32,9 @@ jobs:
         run: npm run check
 
   playwright:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, where Playwright 1.58 cannot
+    # install Chromium. Lift this pin when Playwright is upgraded.
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
 
     steps:
@@ -63,7 +65,9 @@ jobs:
           if-no-files-found: ignore
 
   commitment-sandbox:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, where Playwright 1.58 cannot
+    # install Chromium. Lift this pin when Playwright is upgraded.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -97,7 +101,9 @@ jobs:
           if-no-files-found: ignore
 
   llm-failure-modes:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, where Playwright 1.58 cannot
+    # install Chromium. Lift this pin when Playwright is upgraded.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
